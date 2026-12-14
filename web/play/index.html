@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141f24">
+  <meta name="description" content="Spiele mit einem Freund und analysiert jeden Zug gemeinsam.">
+  <title>Zugraum · Freundespartie mit Live-Analyse</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-online>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="rook" viewBox="0 0 24 24"><path d="M5 4h3v3h3V4h2v3h3V4h3v6l-3 3v4l3 2v2H5v-2l3-2v-4l-3-3z"/><path d="M8 13h8m-8 4h8"/></symbol>
+    <symbol id="cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="m9 6-5 5 5 5M4 11h10a5 5 0 0 1 0 10"/></symbol>
+    <symbol id="flip" viewBox="0 0 24 24"><path d="M8 18V5m-4 4 4-4 4 4m4-3v13m-4-4 4 4 4-4"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="m12 2 2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2Z"/></symbol>
+    <symbol id="moves-icon" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Zugraum Startseite"><span class="brand-mark"><svg><use href="#rook"/></svg></span>Zugraum<span class="brand-period">.</span></a>
+      <div class="topbar-actions">
+        <div class="engine" id="engine-status" data-state="loading"><span></span><span id="engine-text">Stockfish 19 lädt</span></div>
+        <a class="friends-link" href="/"><svg aria-hidden="true"><use href="#user"/></svg>Einladungen</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="room">
+    <h1 class="visually-hidden">Schach spielen</h1>
+    <aside class="settings panel" aria-labelledby="settings-title">
+      <h2 id="settings-title"><svg><use href="#rook"/></svg> Freundespartie</h2>
+      <div class="settings-form" hidden>
+        <label for="mode">Spielmodus</label>
+        <select id="mode">
+          <option value="computer">Gegen Computer</option>
+          <option value="local">Zu zweit am Brett</option>
+        </select>
+        <div id="level-wrap">
+          <label for="level">Spielstärke</label>
+          <select id="level">
+            <option value="easy">Einfach</option>
+            <option value="normal" selected>Mittel</option>
+            <option value="hard">Schwer</option>
+          </select>
+        </div>
+        <button class="primary" id="new-game" type="button"><svg><use href="#plus"/></svg>Neue Partie</button>
+      </div>
+      <div class="friend-controls">
+        <p id="friend-state" role="status">Die Partie wird geladen …</p>
+        <label class="friend-pause" for="friend-auto-pause">
+          <input type="checkbox" role="switch" id="friend-auto-pause" aria-describedby="friend-pause-help" disabled>
+          <span>Automatische Analysepause</span>
+        </label>
+        <p id="friend-pause-help">Pausiert bei groben Fehlern, tollen und brillanten Zügen.</p>
+        <div id="friend-invite" hidden>
+          <label for="friend-link">Einladungslink</label>
+          <input type="url" id="friend-link" readonly>
+          <div class="friend-buttons">
+            <button type="button" class="primary" id="friend-copy">Link kopieren</button>
+            <button type="button" class="secondary" id="friend-share" hidden>Teilen</button>
+            <button type="button" class="secondary" id="friend-qr-toggle" aria-pressed="false" aria-controls="friend-qr">QR-Code</button>
+          </div>
+          <canvas id="friend-qr" role="img" aria-label="QR-Code zum Scannen des Einladungslinks" hidden></canvas>
+          <p id="friend-share-status" aria-live="polite"></p>
+        </div>
+        <button type="button" class="secondary" id="friend-resign" hidden>Aufgeben</button>
+      </div>
+    </aside>
+
+    <section class="play" aria-label="Schachpartie">
+      <div class="player" id="top-player">
+        <span class="avatar dark"><svg><use id="opponent-icon" href="#cpu"/></svg></span>
+        <div class="player-name"><strong id="opponent-name">Computer</strong><span>Schwarz</span></div>
+        <span class="turn-chip" id="top-turn" hidden>Am Zug</span>
+      </div>
+      <div class="board-stage">
+        <div class="evaluation" id="evaluation" role="img" aria-label="Stellung ausgeglichen">
+          <div class="evaluation-fill"></div>
+          <span id="eval-score">0,0</span>
+        </div>
+        <div class="board" id="board" role="group" aria-label="Schachbrett"></div>
+        <svg id="tactical-overlay" class="tactical-overlay" viewBox="0 0 8 8" aria-hidden="true" hidden>
+          <defs>
+            <marker id="arrow-danger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#ff9aab" stroke="none"/></marker>
+            <marker id="arrow-threat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#73e8ce" stroke="none"/></marker>
+            <marker id="arrow-plan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#f3d795" stroke="none"/></marker>
+          </defs>
+          <g id="tactical-marks"></g>
+        </svg>
+        <div class="mate-effect" id="mate-effect" aria-hidden="true" hidden></div>
+      </div>
+      <div class="player bottom-player" id="bottom-player">
+        <span class="avatar light"><svg><use href="#user"/></svg></span>
+        <div class="player-name"><strong id="white-name">Du</strong><span>Weiß</span></div>
+        <span class="turn-chip" id="bottom-turn">Am Zug</span>
+      </div>
+      <div class="board-controls" id="live-controls">
+        <button class="secondary" id="undo-button" type="button" disabled><svg><use href="#undo"/></svg>Zurücknehmen</button>
+        <button class="secondary" id="cancel-undo" type="button" hidden>Ablehnen</button>
+        <button class="secondary" id="flip-button" type="button" aria-pressed="false"><svg><use href="#flip"/></svg>Brett drehen</button>
+      </div>
+      <div class="reply-hold" id="reply-hold" hidden>
+        <div class="reply-message"><strong id="reply-rating">Dein Zug</strong><span>Der Computer wartet auf dich.</span></div>
+        <button class="secondary" id="review-reply" type="button">Variante ansehen</button>
+        <button class="primary" id="continue-computer" type="button">Weiterspielen</button>
+      </div>
+      <div class="variant-controls" id="variant-controls" role="group" aria-label="Variantensteuerung" tabindex="-1" hidden>
+        <div class="variant-position">
+          <strong id="variant-title">Varianten-Vorschau</strong>
+          <span id="variant-step" aria-live="polite"></span>
+          <span id="variant-tactics"></span>
+        </div>
+        <div class="variant-actions">
+          <button class="secondary" id="variant-back" type="button">Zurück</button>
+          <button class="secondary" id="variant-next" type="button">Vor</button>
+          <button class="primary" id="variant-exit" type="button">Zur Partie</button>
+        </div>
+      </div>
+      <div id="game-status" class="game-status" aria-live="polite"></div>
+    </section>
+
+    <aside class="insights" aria-label="Live-Analyse und Zugliste">
+      <section class="panel analysis">
+        <div class="analysis-heading">
+          <h2><svg><use href="#pulse"/></svg> Live-Analyse</h2>
+          <span class="review-magnet" id="review-magnet">
+            <button type="button" class="review-toggle" id="review-toggle" aria-label="Stockfish-Varianten" aria-controls="move-review" aria-expanded="false" aria-disabled="true" aria-describedby="review-hint" data-locked="true" title="Zugfolgen werden nach deinem Zug freigegeben">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="lock-shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                <rect x="5" y="11" width="14" height="10" rx="2.5"/>
+                <path d="M12 15v2"/>
+              </svg>
+              <span>Varianten</span>
+            </button>
+          </span>
+        </div>
+        <p id="review-hint" class="visually-hidden">Zugfolgen werden nach deinem Zug freigegeben.</p>
+        <div id="postgame" hidden>
+          <button type="button" class="secondary" id="post-open">Partieanalyse öffnen</button>
+          <div id="post-nav" hidden>
+            <strong id="post-label" aria-live="polite"></strong>
+            <div class="variant-actions"><button class="secondary" id="post-prev">Zurück</button><button class="secondary" id="post-next">Vor</button><button class="secondary" id="post-close">Schließen</button></div>
+          </div>
+        </div>
+        <div class="analysis-content" id="analysis-content" aria-live="polite">
+          <div class="analysis-idle">
+            <span class="feedback-icon"><svg><use href="#spark"/></svg></span>
+            <strong>Bereit für deinen ersten Zug</strong>
+            <p>Hier erscheint die Bewertung direkt nach jedem Zug.</p>
+          </div>
+        </div>
+        <section class="move-review" id="move-review" aria-label="Stockfish-Varianten" hidden></section>
+        <button class="secondary retry" id="retry-engine" hidden>Erneut verbinden</button>
+        <details class="legend">
+          <summary>Zugbewertungen <svg><use href="#chevron"/></svg></summary>
+          <ul id="legend-list"></ul>
+        </details>
+      </section>
+
+      <section class="panel notation">
+        <h2><svg><use href="#moves-icon"/></svg> Zugliste <span id="move-count">0</span></h2>
+        <p id="notation-empty">Noch keine Züge.</p>
+        <ol id="move-list" aria-label="Gespielte Züge"></ol>
+      </section>
+    </aside>
+  </main>
+  <footer class="footer"><a href="credits.html">Quellen und Lizenzen</a></footer>
+
+  <dialog id="promotion-dialog" aria-labelledby="promotion-title">
+    <h2 id="promotion-title">Bauernumwandlung</h2>
+    <p>Wähle die neue Figur.</p>
+    <div id="promotion-options"></div>
+    <form method="dialog"><button class="secondary">Abbrechen</button></form>
+  </dialog>
+  <dialog id="restart-dialog" aria-labelledby="restart-title">
+    <h2 id="restart-title">Neue Partie starten?</h2>
+    <p>Deine laufende Partie wird beendet.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="secondary" value="cancel" autofocus>Abbrechen</button>
+      <button class="primary" value="restart">Neu starten</button>
+    </form>
+  </dialog>
+  <dialog id="friend-resign-dialog" aria-labelledby="friend-resign-title">
+    <h2 id="friend-resign-title">Partie aufgeben?</h2>
+    <form method="dialog" class="dialog-actions">
+      <button class="secondary" value="cancel" autofocus>Zurück</button>
+      <button class="primary" value="resign">Aufgeben</button>
+    </form>
+  </dialog>
+</body>
+</html>

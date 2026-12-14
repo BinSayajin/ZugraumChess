@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: zugraum-freunde
+    runtime: node
+    plan: free
+    buildCommand: node scripts/build.mjs
+    startCommand: node scripts/render.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
