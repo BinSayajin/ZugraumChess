@@ -1,0 +1,78 @@
+[Event "Zugraum – Stockfish 19, Tiefe 16"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Weiß"]
+[Black "Schwarz"]
+[Result "1-0"]
+
+1. e4 {Zuvor ◈. Zugraum: Eröffnung. Bewertung aus weißer Sicht: 0.30. Beste Fortsetzung: e4 e5 Nf3
+Nc6 Bb5 a6 Ba4 Nf6. Gespielte Variante: e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6.} d5 {Zuvor ◈. Zugraum:
+Ungenauigkeit. Bewertung aus weißer Sicht: 0.65. Beste Fortsetzung: e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O.
+Gespielte Variante: d5 exd5 Nf6 Nf3 Nxd5 d4 Bf5 Nh4.} 2. Nc3 {Zuvor ?. Zugraum: Fehler. Bewertung aus
+weißer Sicht: -0.34. Beste Fortsetzung: exd5 Qxd5 Nc3 Qd8 d4 Nf6 Be2 g6. Gespielte Variante: Nc3 d4
+Nce2 e5 Ng3 Be6 c3 h5.} dxe4 {Zuvor ◈. Zugraum: Eröffnung. Bewertung aus weißer Sicht: 0.05. Beste
+Fortsetzung: d4 Nce2 e5 Ng3 Be6 c3 f6 cxd4. Gespielte Variante: dxe4 Nxe4 Nc6 Nf3 Nf6 Nxf6+ exf6
+Bb5.} 3. Nxe4 {Zuvor ◈. Zugraum: Eröffnung. Bewertung aus weißer Sicht: 0.15. Beste Fortsetzung: Nxe4
+Nc6 Nf3 Nf6 Nxf6+ exf6 Be2 Bd6. Gespielte Variante: Nxe4 Nc6 Nf3 Nf6 Nxf6+ exf6 Be2 Bd6.} Qd5 {Zuvor
+?!. Zugraum: Ungenauigkeit. Bewertung aus weißer Sicht: 0.65. Beste Fortsetzung: Nf6 Nxf6+ exf6 d4
+Nc6 c3 Bd6 Bd3. Gespielte Variante: Qd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4.} 4. d3 {Zuvor ?!. Zugraum: Fehler.
+Bewertung aus weißer Sicht: 0.11. Beste Fortsetzung: Nc3 Qa5 d4 Nf6 Nf3 Bf5 Ne5 c6. Gespielte
+Variante: d3 e5 Be2 Nc6 Nf3 Bf5 a3 O-O-O.} f5 {Zuvor ??. Zugraum: Fehler. Bewertung aus weißer
+Sicht: 1.86. Beste Fortsetzung: e5 Be2 Nc6 Nf3 Nf6 Ng3 Be7 O-O. Gespielte Variante: f5 Nc3 Qf7 Nf3
+e6 Ne5 Qf6 d4.} 5. Nc3 {Zuvor !. Zugraum: Toller Zug. Bewertung aus weißer Sicht: 1.83. Beste
+Fortsetzung: Nc3 Qf7 Nf3 e6 Ne5 Qf6 Bf4 Bd6. Gespielte Variante: Nc3 Qf7 Nf3 e6 Ne5 Qf6 Bf4 Bd6.}
+Qe6+ {Zuvor ✓. Zugraum: Ausgezeichneter Zug. Bewertung aus weißer Sicht: 2.33. Beste Fortsetzung:
+Qd8 d4 Nf6 Nf3 e6 Bc4 Nc6 O-O. Gespielte Variante: Qe6+ Be2 Nf6 d4 Qd6 Nf3 e6 O-O.} 6. Be2 {Zuvor !.
+Zugraum: Toller Zug. Bewertung aus weißer Sicht: 2.05. Beste Fortsetzung: Be2 Nf6 Nf3 Qd6 O-O e6 d4
+Be7. Gespielte Variante: Be2 Nf6 Nf3 Qd6 O-O e6 d4 Be7.} Nc6 {Zuvor ?. Zugraum: Ausgezeichneter Zug.
+Bewertung aus weißer Sicht: 3.71. Beste Fortsetzung: Qd6 d4 e6 Nh3 Nf6 O-O Nc6 Bf4. Gespielte
+Variante: Nc6 d4 Qd7 Nf3 Nf6 O-O e6 Re1.} 7. Nb5 {Zuvor ??. Zugraum: Fehler. Bewertung aus weißer
+Sicht: 0.60. Beste Fortsetzung: d4 Qd7 d5 Ne5 Qd4 Ng6 Nf3 Nf6. Gespielte Variante: Nb5 Qd7 Nf3 a6
+Na3 e5 Nc4 Bd6.} Qe5 {Zuvor ??. Zugraum: Fehler. Bewertung aus weißer Sicht: 6.85. Beste
+Fortsetzung: Qd7 Nf3 a6 Na3 e5 Nc4 Bd6 O-O. Gespielte Variante: Qe5 d4 Nxd4 Qxd4 Qxd4 Nxd4 e5 Nb5.}
+8. Nxc7+ {Zuvor ??. Zugraum: Grober Fehler. Bewertung aus weißer Sicht: -5.30. Beste Fortsetzung: d4
+Nxd4 Nxd4 Bd7 Ngf3 Qf6 Bg5 Qd6. Gespielte Variante: Nxc7+ Qxc7 d4 Nf6 Nf3 e6 O-O Bd6.} Qxc7 {Zuvor
+!. Zugraum: Toller Zug. Bewertung aus weißer Sicht: -5.30. Beste Fortsetzung: Qxc7 d4 Nf6 Nf3 e6 O-O
+Bd6 c4. Gespielte Variante: Qxc7 d4 Nf6 Nf3 e6 O-O Bd6 c4.} 9. Nf3 {Zuvor ✓. Zugraum: Bester Zug.
+Bewertung aus weißer Sicht: -5.27. Beste Fortsetzung: Nf3 Nf6 d4 e6 O-O Bd6 c4 a5. Gespielte
+Variante: Nf3 Nf6 d4 e6 O-O Bd6 c4 a5.} Be6 {Zuvor ?. Zugraum: Bester Zug. Bewertung aus weißer
+Sicht: -4.06. Beste Fortsetzung: e5 O-O Bd6 d4 e4 Ne1 Bxh2+ Kh1. Gespielte Variante: Be6 O-O Bd5 Ng5
+Nf6 c4 Bg8 d4.} 10. O-O {Zuvor ✓. Zugraum: Bester Zug. Bewertung aus weißer Sicht: -4.34. Beste
+Fortsetzung: b4 Bd5 O-O Nf6 c4 Bxf3 Bxf3 e5. Gespielte Variante: O-O Bd5 Re1 Nf6 c4 Bxf3 Bxf3 Nd4.}
+O-O-O {Zuvor ?. Zugraum: Bester Zug. Bewertung aus weißer Sicht: -3.33. Beste Fortsetzung: Nf6 b4
+Nxb4 Rb1 Nc6 c4 Bd7 d4. Gespielte Variante: O-O-O b4 Bd5 b5 Bxf3 Bxf3 Nd4 a4.} 11. g3 {Zuvor ?.
+Zugraum: Bester Zug. Bewertung aus weißer Sicht: -4.29. Beste Fortsetzung: b4 Bd5 b5 Bxf3 Bxf3 Nd4
+a4 e5. Gespielte Variante: g3 Bf7 b4 e5 b5 Nd4 Nxd4 exd4.} Ne5 {Zuvor ??. Zugraum: Fehler. Bewertung
+aus weißer Sicht: 0.00. Beste Fortsetzung: Bd5 b4 e5 b5 Nd4 Nxd4 exd4 Bb2. Gespielte Variante: Ne5
+Bf4 Nxf3+ Bxf3 Qd7 c4 Bf7 Qe1.} 12. Ng5 {Zuvor ??. Zugraum: Fehler. Bewertung aus weißer Sicht:
+-1.53. Beste Fortsetzung: Bf4 Nxf3+ Bxf3 Qd7 Re1 Bd5 Bxd5 Qxd5. Gespielte Variante: Ng5 Bc4 Bf4 h6
+Ne6 Bxe6 d4 Qc6.} Bd5 {Zuvor ??. Zugraum: Verpasste Chance. Bewertung aus weißer Sicht: 0.63. Beste
+Fortsetzung: Bc4 Bf4 h6 Ne6 Bxe6 d4 Nf6 Bxe5. Gespielte Variante: Bd5 c4 h6 cxd5 hxg5 Bxg5 Rxd5
+Rc1.} 13. Bf4 {Zuvor ??. Zugraum: Fehler. Bewertung aus weißer Sicht: -1.80. Beste Fortsetzung: c4 h6
+cxd5 hxg5 Bxg5 Rxd5 Rc1 Nc6. Gespielte Variante: Bf4 h6 Ne6 Bxe6 d4 Nf6 Bxe5 Qb6.} h6 {Zuvor !.
+Zugraum: Toller Zug. Bewertung aus weißer Sicht: -1.74. Beste Fortsetzung: h6 Ne6 Bxe6 d4 Nf6 Bxe5
+Qb6 Qd3. Gespielte Variante: h6 Ne6 Bxe6 d4 Nf6 Bxe5 Qb6 Qd3.} 14. Bxe5 {Zuvor ??. Zugraum:
+Ausgezeichneter Zug. Bewertung aus weißer Sicht: -4.58. Beste Fortsetzung: Ne6 Bxe6 d4 Qb6 Bxe5 Nf6
+a4 Nd7. Gespielte Variante: Bxe5 Qxe5 Nf3 Qc7 Nd4 e5 Nb5 Qb6.} Qxe5 {Zuvor !. Zugraum: Toller Zug.
+Bewertung aus weißer Sicht: -4.66. Beste Fortsetzung: Qxe5 Nf3 Qc7 Nd4 e5 Nb5 Qb6 a4. Gespielte
+Variante: Qxe5 Nf3 Qc7 Nd4 e5 Nb5 Qb6 a4.} 15. Nf3 {Zuvor ✓. Zugraum: Bester Zug. Bewertung aus
+weißer Sicht: -4.46. Beste Fortsetzung: Nf3 Qc7 Nd4 e5 Nb5 Qb6 a4 Kb8. Gespielte Variante: Nf3 Qc7
+Nd4 e5 Nb5 Qb6 a4 Kb8.} Qxb2 {Zuvor ??. Zugraum: Ausgezeichneter Zug. Bewertung aus weißer Sicht:
+-1.89. Beste Fortsetzung: Qc7 Nd4 e5 Nb5 Qb6 a4 Bc6 Qe1. Gespielte Variante: Qxb2 c4 Bc6 d4 Be4 Bd3
+Nf6 Bxe4.} 16. c4 {Zuvor ✓. Zugraum: Bester Zug. Bewertung aus weißer Sicht: -2.28. Beste
+Fortsetzung: c4 Bc6 d4 e6 Rb1 Qa3 Ne5 Be4. Gespielte Variante: c4 Bc6 d4 e6 Rb1 Qa3 Ne5 Be4.} Bxf3
+{Zuvor ??. Zugraum: Fehler. Bewertung aus weißer Sicht: 1.12. Beste Fortsetzung: Bc6 d4 Be4 Bd3 Nf6
+Bxe4 Nxe4 c5. Gespielte Variante: Bxf3 Bxf3 Qd4 Rb1 e6 Rxb7 Rd7 Qb1.} 17. Bxf3 {Zuvor !. Zugraum:
+Toller Zug. Bewertung aus weißer Sicht: 1.25. Beste Fortsetzung: Bxf3 Qd4 Rb1 e6 Rxb7 Rd7 Qa4 Rxb7.
+Gespielte Variante: Bxf3 Qd4 Rb1 e6 Rxb7 Rd7 Qa4 Rxb7.} b6 {Zuvor ??. Zugraum: Ungenauigkeit.
+Bewertung aus weißer Sicht: 7.84. Beste Fortsetzung: e6 Rb1 Qd4 Qa4 Rd7 Rxb7 Nf6 Rfb1. Gespielte
+Variante: b6 Qa4 Qe5 c5 Rd4 Qxa7 Qb8 cxb6.} 18. Qa4 {Zuvor ✓. Zugraum: Bester Zug. Bewertung aus
+weißer Sicht: 7.89. Beste Fortsetzung: Qa4 Qe5 c5 Rd4 Qxa7 Qb8 cxb6 Qxa7. Gespielte Variante: Qa4
+Qe5 c5 Rd4 Qxa7 Qb8 cxb6 Qxa7.} e5 {Zuvor ✓. Zugraum: Fehler. Bewertung aus weißer Sicht: Matt für
+Weiß in 2. Beste Fortsetzung: Rxd3 Rad1 Qc3 c5 b5 Qa6+ Kd8 Qxb5. Gespielte Variante: e5 Qc6+ Kb8
+Qb7#.} 19. Qa6+ {Zuvor ✓. Zugraum: Ungenauigkeit. Bewertung aus weißer Sicht: 8.58. Beste
+Fortsetzung: Qc6+ Kb8 Qb7#. Gespielte Variante: Qa6+ Kd7 Qxa7+ Ke6 Rab1 Rd7 Qb8 Qd4.} Kb8 {Zuvor ✓.
+Zugraum: Grober Fehler. Bewertung aus weißer Sicht: Matt für Weiß in 1. Beste Fortsetzung: Kd7 Qxa7+
+Ke6 Rab1 Rd7 Qb8 Qd4 Qxf8. Gespielte Variante: Kb8 Qb7#.} 20. Qb7# {Zuvor !. Zugraum: Schachmatt.}
+1-0
