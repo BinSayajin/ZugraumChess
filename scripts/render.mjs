@@ -10,7 +10,7 @@ const port = Number(process.env.PORT || 10000)
 async function handle (incoming) {
   const path = new URL(incoming.url, 'http://localhost').pathname
   if (path === '/health') return new Response('ok')
-  if (path === '/api/rooms' || path.startsWith('/api/rooms/')) {
+  if (path === '/api/rooms' || path.startsWith('/api/rooms/') || path === '/api/lobby' || path.startsWith('/api/lobby/')) {
     if (!['GET', 'POST'].includes(incoming.method)) return new Response(null, { status: 405 })
     const headers = new Headers()
     for (const name of ['authorization', 'content-type']) {

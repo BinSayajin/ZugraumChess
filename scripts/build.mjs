@@ -6,6 +6,7 @@ const assetPaths = {
   '/app.js': ['app.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
   '/room-client.js': ['room-client.js', 'text/javascript'],
+  '/presence.js': ['presence.js', 'text/javascript'],
   '/figures.svg': ['figures.svg', 'image/svg+xml'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/vendor/chess.js': ['vendor/chess.js', 'text/javascript'],
@@ -42,6 +43,15 @@ const vendor = assets['/vendor/chess.js'].text.replace(/^\/\/# sourceMappingURL=
 assets['/vendor/chess.js'].text = vendor
 assets['/play/vendor/chess.js'] = assets['/vendor/chess.js']
 assets['/play/vendor/chess.js-LICENSE.txt'] = assets['/vendor/chess.js-LICENSE.txt']
+for (const [route, asset] of Object.entries(assets)) {
+  if (route.startsWith('/play/')) assets[route.replace('/play/', '/training/')] = asset
+}
+assets['/training/'] = { ...assets['/play/'], text: assets['/play/'].text
+  .replace('<body data-online>', '<body>')
+  .replace('Freundespartie</h2>', 'Training</h2>')
+  .replace('class="settings-form" hidden', 'class="settings-form"')
+  .replace('class="friend-controls"', 'class="friend-controls" hidden')
+  .replace('>Einladungen</a>', '>Lobby</a>') }
 const worker = await readFile(new URL('worker/index.js', root), 'utf8')
 const exportLine = /^export \{[^}]*\bChess\b[^}]*\};$/m
 if (!exportLine.test(vendor)) throw new Error('Chess module export declaration missing.')

@@ -71,6 +71,7 @@ function snapshot (room, color) {
     guestWait: room.pending_since ? Math.max(0, room.pending_since + GUEST_GRACE - Date.now()) : 0,
     pause: room.pause_ply === null ? null : { ply: room.pause_ply, w: Boolean(room.white_ready), b: Boolean(room.black_ready) },
     undo: room.undo_color,
+    rematch: { id: room.rematch_white && room.rematch_black ? room.rematch_id : null, own: Boolean(color === 'w' ? room.rematch_white : room.rematch_black), other: Boolean(color === 'w' ? room.rematch_black : room.rematch_white) },
   }
 }
 
@@ -275,9 +276,68 @@ async function gameAction (db, request, room, color, action) {
   return json(snapshot(await loadRoom(db, room.id), color))
 }
 
+async function lobbyAction (request, db, path) {
+  const auth = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{32})$/)
+  if (!auth || request.method !== 'POST') return error('Spielerschlüssel fehlt.', 401)
+  const player = await hash(auth[1])
+  const input = await body(request)
+  const now = Date.now()
+  const cutoff = now - 25000
+  if (path === '/api/lobby') {
+    const name = typeof input?.name === 'string' ? input.name.trim().slice(0, 24) : ''
+    const activity = ['lobby', 'playing', 'training'].includes(input?.activity) ? input.activity : 'lobby'
+    if (!name) return error('Bitte gib einen Spielernamen ein.', 400)
+    await db.prepare('INSERT INTO lobby_players VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, activity=excluded.activity, seen=excluded.seen')
+      .bind(player, name, activity, now).run()
+    const players = await db.prepare('SELECT id,name,activity FROM lobby_players WHERE seen>? AND id<>? ORDER BY name LIMIT 100').bind(cutoff, player).all()
+    const requests = await db.prepare(`SELECT r.id,r.status,r.sender,r.recipient,p.name AS senderName,q.name AS recipientName
+      FROM match_requests r JOIN lobby_players p ON p.id=r.sender JOIN lobby_players q ON q.id=r.recipient
+      WHERE r.expires_at>? AND (r.sender=? OR r.recipient=?) AND r.status IN ('pending','accepted','declined') ORDER BY r.expires_at DESC LIMIT 20`).bind(now, player, player).all()
+    return json({ player, players: players.results, requests: requests.results })
+  }
+  if (path === '/api/lobby/challenge') {
+    const target = input?.target
+    if (typeof target !== 'string' || !/^[0-9a-f]{64}$/.test(target) || target === player) return error('Spieler ungültig.', 400)
+    const changed = await db.prepare(`INSERT INTO match_requests (id,sender,recipient,expires_at)
+      SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM lobby_players WHERE id IN (?,?) AND activity='lobby' AND seen>?)=2
+      AND NOT EXISTS (SELECT 1 FROM match_requests WHERE expires_at>? AND status='pending' AND (sender IN (?,?) OR recipient IN (?,?)))`)
+      .bind(token(), player, target, now+60000, player, target, cutoff, now, player, target, player, target).run()
+    return changed.meta.changes ? json({ ok: true }) : error('Spieler ist gerade nicht verfügbar oder eine Anfrage läuft bereits.', 409)
+  }
+  if (!TOKEN.test(input?.id) || !['accept','decline','cancel'].includes(path.split('/').at(-1))) return error('Anfrage ungültig.', 400)
+  const action = path.split('/').at(-1)
+  const column = action === 'cancel' ? 'sender' : 'recipient'
+  const status = action === 'accept' ? 'accepted' : 'declined'
+  const changed = await db.prepare(`UPDATE match_requests SET status=?,expires_at=? WHERE id=? AND ${column}=? AND status='pending' AND expires_at>?`)
+    .bind(status, now+60000, input.id, player, now).run()
+  if (!changed.meta.changes) return error('Diese Anfrage ist abgelaufen.', 409)
+  if (action === 'accept') {
+    await db.prepare(`INSERT OR IGNORE INTO rooms (id,host_hash,guest_hash,invite_hash,expires_at,auto_pause)
+      SELECT id,sender,recipient,?, ?,0 FROM match_requests WHERE id=? AND status='accepted'`)
+      .bind(await hash(token()), now+ROOM_TTL, input.id).run()
+    await db.prepare("UPDATE lobby_players SET activity='playing' WHERE id IN (SELECT sender FROM match_requests WHERE id=? UNION SELECT recipient FROM match_requests WHERE id=?)")
+      .bind(input.id, input.id).run()
+  }
+  return json({ ok: true })
+}
+
+async function rematchAction (db, room, color) {
+  if (!room.outcome || !room.guest_hash) return error('Die Partie läuft noch.', 409)
+  const flag = color === 'w' ? 'rematch_white' : 'rematch_black'
+  await db.prepare(`UPDATE rooms SET ${flag}=1, rematch_id=COALESCE(rematch_id,?), revision=revision+1 WHERE id=? AND ${flag}=0`)
+    .bind(token(), room.id).run()
+  const updated = await loadRoom(db, room.id)
+  if (updated.rematch_white && updated.rematch_black) {
+    await db.prepare('INSERT OR IGNORE INTO rooms (id,host_hash,guest_hash,invite_hash,expires_at,auto_pause) VALUES (?,?,?,?,?,?)')
+      .bind(updated.rematch_id, updated.guest_hash, updated.host_hash, await hash(token()), Date.now()+ROOM_TTL, updated.auto_pause).run()
+  }
+  return json(snapshot(updated, color))
+}
+
 async function api (request, db, path) {
+  if (path === '/api/lobby' || path.startsWith('/api/lobby/')) return lobbyAction(request, db, path)
   if (request.method === 'POST' && path === '/api/rooms') return createRoom(db, request)
-  const match = path.match(/^\/api\/rooms\/([0-9a-f]{32})(?:\/(join|move|resign|claim|review|continue|undo|cancel-undo|settings))?$/)
+  const match = path.match(/^\/api\/rooms\/([0-9a-f]{32})(?:\/(join|move|resign|claim|review|continue|undo|cancel-undo|settings|rematch))?$/)
   if (!match) return error('Dieser Spielraum existiert nicht.', 404)
   const [, id, action] = match
   if (action === 'join' && request.method === 'POST') return joinRoom(db, request, id)
@@ -289,6 +349,7 @@ async function api (request, db, path) {
   const key = await hash(auth[1])
   const color = key === room.host_hash ? 'w' : key === room.guest_hash ? 'b' : null
   if (!color) return error('Dieser Spielerplatz gehört dir nicht.', 403)
+  if (action === 'rematch') return rematchAction(db, room, color)
   if (action === 'claim' || action === 'review') return analysisAction(db, request, room, color, action)
   if (['continue', 'undo', 'cancel-undo', 'settings'].includes(action)) return controlAction(db, request, room, color, action)
   return action ? gameAction(db, request, room, color, action) : json(snapshot(room, color))
@@ -299,7 +360,7 @@ export default {
     const path = new URL(request.url).pathname
     try {
       if (path.startsWith('/api/')) return await api(request, env.DB, path)
-      if (env.LOCAL_ENGINE_ASSET && /^\/play\/vendor\/stockfish-19-single\.part[0-4]$/.test(path) && ['GET', 'HEAD'].includes(request.method)) {
+      if (env.LOCAL_ENGINE_ASSET && /^\/(?:play|training)\/vendor\/stockfish-19-single\.part[0-4]$/.test(path) && ['GET', 'HEAD'].includes(request.method)) {
         return env.LOCAL_ENGINE_ASSET(path.split('/').at(-1), request.method)
       }
       const asset = Object.hasOwn(assets, path) ? assets[path] : null

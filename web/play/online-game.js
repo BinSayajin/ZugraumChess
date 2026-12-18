@@ -1,4 +1,4 @@
-import { errorText, inviteLink, readStorage, removeStorage, roomRequest, sessionKey } from '../room-client.js'
+import { errorText, inviteLink, readStorage, removeStorage, roomRequest, sessionKey, writeStorage } from '../room-client.js'
 
 export function connectOnline (notify) {
   const session = readStorage(sessionKey)
@@ -39,6 +39,12 @@ export function connectOnline (notify) {
       this.failed = ''
       this.state = next
       this.onUpdate(changed)
+      if (next.rematch?.id && !this.switching) {
+        this.switching = true
+        roomRequest('/' + next.rematch.id, credentials).then(room => {
+          if (writeStorage(sessionKey, { id: room.id, color: room.color, playerToken: session.playerToken })) location.reload()
+        }).catch(() => { this.switching = false })
+      }
     },
     async play (action, data = {}) {
       const initial = this.state

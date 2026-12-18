@@ -1,4 +1,5 @@
 import { errorText, randomToken, readStorage, removeStorage, roomRequest, sessionKey, writeStorage } from './room-client.js'
+import { lobbyRequest, profile, rename } from './presence.js'
 
 const $ = id => document.getElementById(id)
 const invitePattern = /^#join=([0-9a-f]{32})\.([0-9a-f]{32})$/
@@ -11,10 +12,11 @@ function feedback (text) {
 
 function renderLobby () {
   const invited = invitePattern.test(location.hash)
-  $('lobby-heading').textContent = invited ? 'Einladung zur Schachpartie' : 'Schach mit Freunden'
+  $('lobby-heading').textContent = invited ? 'Einladung zur Schachpartie' : 'Schach spielen'
   $('lobby-description').textContent = invited
     ? 'Tritt der Partie bei. Ihr seht dieselbe Live-Analyse und spielt auf euren eigenen Geräten.'
-    : 'Erstelle einen Partielink für eine Person. Anschließend spielt ihr mit gemeinsamer Stockfish-Live-Analyse.'
+    : 'Wähle einen aktiven Spieler oder lade einen Freund per Link ein.'
+  $('online-lobby').hidden = invited
   $('create-room').hidden = invited
   $('resume-room').hidden = invited || !readStorage(sessionKey)
   $('join-room').hidden = !invited
@@ -78,3 +80,67 @@ $('join-room').addEventListener('click', () => action($('join-room'), async () =
 
 window.addEventListener('hashchange', renderLobby)
 renderLobby()
+
+$('player-name').value = profile.name
+$('player-name').addEventListener('change', () => {
+  rename($('player-name').value)
+  $('player-name').value = profile.name
+  tick()
+})
+let polling = false
+let lobbyData = null
+let signature = ''
+function button (label, run, disabled = false) {
+  const el = document.createElement('button')
+  el.className = 'secondary'
+  el.type = 'button'
+  el.textContent = label
+  el.disabled = disabled
+  el.addEventListener('click', () => action(el, async () => { await run(); await tick() }))
+  return el
+}
+function renderPlayers (data) {
+  const next = JSON.stringify(data)
+  if (next === signature) return
+  signature = next
+  const pending = data.requests.find(r => r.status === 'pending')
+  $('online-count').textContent = (data.players.length + 1) + ' online'
+  const list = $('online-players')
+  list.replaceChildren()
+  if (!data.players.length) list.append(Object.assign(document.createElement('li'), { textContent: 'Noch keine weiteren Spieler online.' }))
+  for (const player of data.players) {
+    const row = document.createElement('li')
+    const detail = document.createElement('div')
+    detail.append(Object.assign(document.createElement('strong'), { textContent: player.name }),
+      Object.assign(document.createElement('small'), { textContent: { lobby: 'Verfügbar', playing: 'In einer Partie', training: 'Im Training' }[player.activity] }))
+    row.append(detail, button('Einladen', () => lobbyRequest('/challenge', { target: player.id }), !!pending || player.activity !== 'lobby'))
+    list.append(row)
+  }
+  const requests = $('match-requests')
+  requests.replaceChildren()
+  if (pending) {
+    const incoming = pending.recipient === data.player
+    requests.append(Object.assign(document.createElement('p'), { textContent: incoming ? pending.senderName + ' möchte gegen dich spielen.' : 'Anfrage an ' + pending.recipientName + ' gesendet.' }))
+    if (incoming) requests.append(button('Annehmen', () => lobbyRequest('/accept', { id: pending.id })), button('Ablehnen', () => lobbyRequest('/decline', { id: pending.id })))
+    else requests.append(button('Abbrechen', () => lobbyRequest('/cancel', { id: pending.id })))
+  }
+}
+async function tick () {
+  if (polling || document.hidden || invitePattern.test(location.hash)) return
+  polling = true
+  try {
+    lobbyData = await lobbyRequest('', { name: profile.name, activity: 'lobby' })
+    const accepted = lobbyData.requests.find(r => r.status === 'accepted' && !readStorage('zugraum.match.' + r.id))
+    if (accepted) {
+      try {
+        const room = await roomRequest('/' + accepted.id, { token: profile.token })
+        writeStorage('zugraum.match.' + accepted.id, true)
+        openRoom({ id: room.id, color: room.color, playerToken: profile.token })
+        return
+      } catch { /* Wait for the accepted room to become available. */ }
+    }
+    renderPlayers(lobbyData)
+  } catch (failure) { feedback(errorText(failure)) } finally { polling = false }
+}
+setInterval(tick, 2000)
+tick()

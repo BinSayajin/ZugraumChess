@@ -1,6 +1,7 @@
 import { Chess } from './vendor/chess.js'
 import { Engine, classifyMove, moveFromUci, rateMove, ratings, uci } from './engine.js'
 import { canReview, isKeyRating, notation, reviewReason, scoreLabel, tacticalAttacks, variationPosition, visibleVariation } from './review.js'
+import { presence } from '../presence.js'
 
 const $ = id => document.getElementById(id)
 const onlineModule = document.body.hasAttribute('data-online') ? await import('./online-game.js') : null
@@ -41,6 +42,7 @@ let busy = false
 let engineFailed = false
 let flipped = online?.session.color === 'b'
 let selected = null
+let premove = null
 let targets = []
 let drag = null
 let focused = 'e2'
@@ -209,6 +211,46 @@ function interactive () {
   return !preview && !busy && !game.isGameOver() && (mode === 'local' || game.turn() === 'w')
 }
 
+function canPremove () {
+  if (preview || historicalBoard || game.isGameOver()) return false
+  if (online) return Boolean(online.connected && online.state?.ready && !online.state.outcome && game.turn() !== online.state.color)
+  return mode === 'computer' && game.turn() === 'b'
+}
+
+function playerColor () {
+  return online?.state?.color ?? (mode === 'computer' ? 'w' : game.turn())
+}
+
+function premoveTargets (from) {
+  const piece = game.get(from)
+  if (!piece || piece.color !== playerColor()) return []
+  const result = []
+  for (const to of tiles.keys()) {
+    if (from === to || game.get(to)?.color === piece.color) continue
+    const dx = Math.abs(files.indexOf(from[0]) - files.indexOf(to[0]))
+    const signed = (Number(to[1]) - Number(from[1])) * (piece.color === 'w' ? 1 : -1)
+    const dy = Math.abs(signed)
+    const straight = dx === 0 || dy === 0
+    const diagonal = dx === dy
+    const legal = { p: signed === 1 && dx <= 1 || dx === 0 && signed === 2 && from[1] === (piece.color === 'w' ? '2' : '7'),
+      n: dx * dy === 2, b: diagonal, r: straight, q: diagonal || straight,
+      k: Math.max(dx, dy) === 1 || dx === 2 && dy === 0 }[piece.type]
+    if (legal) result.push({ from, to, color: piece.color, promotion: piece.type === 'p' && ['1','8'].includes(to[1]) ? 'q' : undefined })
+  }
+  return result
+}
+
+function executePremove () {
+  if (!premove || !interactive()) return
+  const queued = premove
+  premove = null
+  const move = game.moves({ square: queued.from, verbose: true }).find(m => m.to === queued.to && m.promotion === queued.promotion)
+  selected = null
+  targets = []
+  updateTiles()
+  if (move) commit(move)
+}
+
 function updateTiles () {
   const display = preview?.position ?? historicalBoard ?? game
   const last = preview ? preview.moves[preview.ply - 1] ?? (preview.key === 'played' ? preview.entry.move : null) : (historicalBoard ? records[shown] : records.at(-1))?.move
@@ -216,12 +258,14 @@ function updateTiles () {
   const turn = display.turn()
   const check = display.inCheck()
   board.classList.toggle('locked', !movable)
+  board.classList.toggle('premove-ready', canPremove())
   for (const [square, tile] of tiles) {
     const piece = display.get(square)
     const legal = !preview && targets.some(move => move.to === square)
     const active = !preview && selected === square
     tile.classList.toggle('owned', movable && piece?.color === turn)
     tile.classList.toggle('recent', last?.from === square || last?.to === square)
+    tile.classList.toggle('premove', premove?.from === square || premove?.to === square)
     tile.classList.toggle('selected', active)
     tile.classList.toggle('can-capture', legal && Boolean(piece))
     tile.classList.toggle('can-move', legal && !piece)
@@ -259,7 +303,7 @@ function updateMateEffect (display, check) {
 
 function select (square) {
   selected = square
-  targets = square ? game.moves({ square, verbose: true }) : []
+  targets = square ? (canPremove() ? premoveTargets(square) : game.moves({ square, verbose: true })) : []
   updateTiles()
 }
 
@@ -317,6 +361,9 @@ function updatePlayers () {
     $('cancel-undo').disabled = busy || !online.connected
     $('friend-resign').hidden = !remote?.ready || done
     $('friend-resign').disabled = busy || !online.connected
+    $('friend-rematch').hidden = !done || !remote?.ready
+    $('friend-rematch').disabled = busy || !online.connected || Boolean(remote?.rematch?.own)
+    $('friend-rematch').textContent = remote?.rematch?.own ? 'Warte auf Rückkampf …' : remote?.rematch?.other ? 'Rückkampf annehmen' : 'Rückkampf'
     if (!remote?.ready || pause || remote.analysisWait || remote.outcome || !online.connected) {
       $('top-turn').hidden = true
       $('bottom-turn').hidden = true
@@ -755,6 +802,7 @@ async function runTurn (entry, token = generation) {
     if (token === generation) {
       busy = false
       updateTiles()
+      executePremove()
     }
   }
 }
@@ -777,6 +825,7 @@ function receiveOnline (changed) {
   if (state && changed) {
     const replace = records.length > state.moves.length || records.some(({ move }, index) => uci(move) !== state.moves[index])
     if (replace) {
+      premove = null
       followLive = true
       generation++
       game.reset()
@@ -816,6 +865,8 @@ function receiveOnline (changed) {
   }
   if (state?.color === 'w' && !sharedEngine && !analyserReady && !engineFailed) readySharedEngine()
   pumpSharedReview()
+  if (state?.outcome) premove = null
+  executePremove()
 }
 
 async function onlineAction (action, data) {
@@ -832,6 +883,7 @@ async function onlineAction (action, data) {
     busy = false
     updateTiles()
     updatePlayers()
+    executePremove()
   }
 }
 
@@ -881,6 +933,13 @@ async function pumpSharedReview () {
 }
 
 function chooseDestination (from, to) {
+  if (canPremove()) {
+    const move = premoveTargets(from).find(m => m.to === to)
+    if (!move) return false
+    premove = move
+    select(null)
+    return true
+  }
   const options = game.moves({ square: from, verbose: true }).filter(move => move.to === to)
   if (!options.length) return false
   if (!options[0].promotion) {
@@ -907,15 +966,20 @@ function chooseDestination (from, to) {
 }
 
 function tap (square) {
-  if (!interactive()) return
+  if (!interactive() && !canPremove()) return
+  if (premove && (premove.from === square || premove.to === square) && !selected) {
+    premove = null
+    updateTiles()
+    return
+  }
   if (selected === square) select(null)
   else if (selected && chooseDestination(selected, square)) return
-  else select(game.get(square)?.color === game.turn() ? square : null)
+  else select(game.get(square)?.color === (canPremove() ? playerColor() : game.turn()) ? square : null)
 }
 
 board.addEventListener('pointerdown', event => {
   const tile = event.target.closest('.square')
-  if (!tile || !interactive() || !event.isPrimary || event.button !== 0) return
+  if (!tile || (!interactive() && !canPremove()) || !event.isPrimary || event.button !== 0) return
   const square = tile.dataset.square
   focused = square
   drag = { id: event.pointerId, square, x: event.clientX, y: event.clientY, piece: null }
@@ -926,7 +990,7 @@ board.addEventListener('pointermove', event => {
   if (drag?.id !== event.pointerId) return
   const dx = event.clientX - drag.x
   const dy = event.clientY - drag.y
-  if (!drag.piece && Math.hypot(dx, dy) > 5 && game.get(drag.square)?.color === game.turn()) {
+  if (!drag.piece && Math.hypot(dx, dy) > 5 && game.get(drag.square)?.color === (canPremove() ? playerColor() : game.turn())) {
     drag.piece = pieces.get(drag.square)
     drag.piece.classList.add('dragging')
     board.classList.add('drag-active')
@@ -946,7 +1010,7 @@ function releasePointer (event, cancelled = false) {
   if (piece) {
     piece.classList.remove('dragging')
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square')?.dataset.square
-    if (cancelled || !target || !chooseDestination(square, target) || $('promotion-dialog').open) placement(piece, square)
+    if (cancelled || !target || !chooseDestination(square, target) || $('promotion-dialog').open || premove) placement(piece, square)
   } else if (!cancelled) {
     tap(square)
   }
@@ -964,6 +1028,7 @@ board.addEventListener('keydown', event => {
   if (!square) return
   const shifts = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
   if (event.key === 'Escape') {
+    premove = null
     select(null)
     return
   }
@@ -1025,6 +1090,7 @@ $('flip-button').addEventListener('click', () => {
 })
 
 $('undo-button').addEventListener('click', () => {
+  premove = null
   if (preview || !records.length) return
   if (online) {
     onlineAction('undo')
@@ -1051,6 +1117,7 @@ $('undo-button').addEventListener('click', () => {
 })
 
 function restart () {
+  premove = null
   historicalBoard = null
   generation++
   busy = false
@@ -1167,6 +1234,8 @@ for (const [rating, { label, symbol }] of Object.entries(ratings)) {
 }
 
 if (online) {
+  presence('playing')
+  $('friend-rematch').addEventListener('click', () => onlineAction('rematch'))
   play.classList.toggle('flipped', flipped)
   $('flip-button').setAttribute('aria-pressed', String(flipped))
   $('cancel-undo').addEventListener('click', () => onlineAction('cancel-undo'))
@@ -1181,4 +1250,7 @@ redraw()
 if (online) {
   $('engine-text').textContent = 'Gemeinsame Live-Analyse'
   online.refresh()
-} else if (!onlineModule) initialiseEngine()
+} else if (!onlineModule) {
+  presence('training')
+  initialiseEngine()
+}

@@ -1,0 +1,16 @@
+CREATE TABLE lobby_players (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  activity TEXT NOT NULL,
+  seen INTEGER NOT NULL
+);
+CREATE TABLE match_requests (
+  id TEXT PRIMARY KEY NOT NULL,
+  sender TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  expires_at INTEGER NOT NULL
+);
+ALTER TABLE rooms ADD COLUMN rematch_id TEXT;
+ALTER TABLE rooms ADD COLUMN rematch_white INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE rooms ADD COLUMN rematch_black INTEGER NOT NULL DEFAULT 0;

@@ -15,7 +15,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/"><img src="/icon.svg" alt="" width="34" height="34">Zugraum<span>.</span></a>
-      <a class="top-link" href="https://zugraum-schach.afootmaple16.chatgpt.site/">Training</a>
+      <a class="top-link" href="/training/">Training</a>
     </div>
   </header>
   <main>
@@ -26,6 +26,14 @@
       </div>
       <h1 id="lobby-heading">Schach mit Freunden</h1>
       <p id="lobby-description">Erstelle einen Partielink und teile ihn mit einer Person. Sobald sie beitritt, könnt ihr auf euren eigenen Geräten spielen.</p>
+      <section id="online-lobby" class="online-lobby">
+        <label for="player-name">Dein Spielername</label>
+        <input id="player-name" maxlength="24" autocomplete="nickname">
+        <div class="players-heading"><h2>Aktive Spieler</h2><span id="online-count">0 online</span></div>
+        <div id="match-requests" aria-live="polite"></div>
+        <ul id="online-players"></ul>
+        <a class="secondary training-link" href="/training/">Training starten</a>
+      </section>
       <div class="lobby-actions">
         <button id="create-room" class="primary" type="button">Einladungslink erstellen</button>
         <button id="resume-room" class="secondary" type="button" hidden>Partie fortsetzen</button>
